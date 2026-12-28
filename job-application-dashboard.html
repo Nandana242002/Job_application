@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job application dashboard</title>
+<style>
+  :root { color-scheme: light dark; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 64rem; padding: 1.5rem; background: light-dark(#edf1f7, #131a28); color: light-dark(#17233d, #e7edf9); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+  .stats div, form, .list { background: light-dark(#fff, #1e283c); border-radius: 10px; padding: 1rem; }
+  .stats strong { display: block; font-size: 2.2rem; color: light-dark(#2456c7, #8db0ff); }
+  form, .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+  input, select, button { font: inherit; padding: .5rem .7rem; border-radius: 6px; border: 1px solid #5a7fd0; }
+  button { cursor: pointer; }
+  form input { flex: 1 1 10rem; }
+  .list { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: .6rem .5rem; border-bottom: 1px solid #8885; }
+</style>
+</head>
+<body>
+<h1>My job applications</h1>
+<div class="stats" id="stats"></div>
+<form id="form">
+  <input name="company" placeholder="Company" aria-label="Company" required>
+  <input name="role" placeholder="Job title" aria-label="Job title" required>
+  <label>Date applied <input name="date" type="date" required></label>
+  <button>Add application</button>
+</form>
+<div class="filters">
+  <input id="search" type="search" placeholder="Search company or title" aria-label="Search company or title">
+  <select id="filter" aria-label="Filter by status"><option value="">All statuses</option></select>
+</div>
+<div class="list">
+  <table>
+    <thead><tr><th>Company</th><th>Job title</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty">No applications to show. Add one, or clear your search and filter.</p>
+</div>
+<script>
+  // Put your container ID here. Tag Manager loads only after you change it.
+  const GTM_ID = 'GTM-T2J46H2R';
+  window.dataLayer = window.dataLayer || [];
+  if (GTM_ID !== 'GTM-XXXXXXX') {
+    dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
+    document.head.append(tag);
+  }
+  // Send fixed values only, never company names, job titles or search text.
+  const track = (event, details = {}) => dataLayer.push({ event, ...details });
+
+  const statuses = ['Applied', 'Interview', 'Offer', 'Rejected'];
+  const $ = id => document.getElementById(id);
+  let jobs = [];
+  try { jobs = JSON.parse(localStorage.getItem('jobs')) || []; } catch {}
+
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  const options = selected => statuses.map(s => el('option', { textContent: s, selected: s === selected }));
+  $('filter').append(...options());
+
+  function save() {
+    try { localStorage.setItem('jobs', JSON.stringify(jobs)); } catch {}
+    render();
+  }
+
+  function render() {
+    $('stats').replaceChildren(...['Total', ...statuses].map(s =>
+      el('div', {}, el('strong', { textContent: s === 'Total' ? jobs.length : jobs.filter(j => j.status === s).length }), s)));
+    const q = $('search').value.toLowerCase();
+    const shown = jobs.filter(j =>
+      `${j.company} ${j.role}`.toLowerCase().includes(q) && (!$('filter').value || j.status === $('filter').value));
+    $('rows').replaceChildren(...shown.map(job => {
+      const status = el('select', { ariaLabel: 'Status', onchange: () => { job.status = status.value; track('status_changed', { application_status: job.status }); save(); } }, ...options(job.status));
+      const remove = el('button', { textContent: 'Delete', onclick: () => { jobs = jobs.filter(j => j !== job); track('application_deleted'); save(); } });
+      return el('tr', {}, ...[job.company, job.role, job.date, status, remove].map(c => el('td', {}, c)));
+    }));
+    $('empty').hidden = shown.length > 0;
+  }
+
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    jobs.push({ ...Object.fromEntries(new FormData(e.target)), status: 'Applied' });
+    e.target.reset();
+    track('application_added');
+    save();
+  };
+  $('search').oninput = $('filter').onchange = render;
+  $('search').addEventListener('change', () => { if ($('search').value) track('search_used'); });
+  $('filter').addEventListener('change', () => track('filter_used', { filter_value: $('filter').value || 'All' }));
+  render();
+</script>
+</body>
+</html>
