@@ -2,6 +2,8 @@
 
 Add, search, filter and delete job applications, and update their status. Built with HTML, CSS and JavaScript. Records are saved in the browser with localStorage.
 
+Live demo: https://nandana242002.github.io/Job_application/job-application-dashboard.html
+
 ## Analytics events (dataLayer, for Google Tag Manager)
 
 | Action | Event | Extra value |
@@ -16,13 +18,13 @@ No company names, job titles or search text are sent.
 
 ## Test plan
 
-Fill in the result after you run each test in Tag Manager Preview mode.
+Tested in Tag Manager Preview mode on 28 December 2026.
 
 | Test | Expected | Result |
 |---|---|---|
-| Add an application | one application_added | |
-| Change status to Interview | status_changed, Interview | |
-| Delete an application | one application_deleted | |
-| Filter by Offer, then All | two filter_used events | |
-| Search, then leave the box | one search_used, no typed text | |
-| Submit an empty form | no event | |
+| Add an application | one application_added | Pass |
+| Change status to Interview | status_changed, Interview | Pass (event seen) |
+| Delete an application | one application_deleted | Pass |
+| Filter by Offer, then All | two filter_used events | Pass |
+| Search, then leave the box | one search_used, no typed text | Pass, no typed text sent |
+| Submit an empty form | no event | Pass |
